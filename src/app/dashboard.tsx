@@ -1,10 +1,35 @@
+import React, { useState, useEffect } from 'react';
 import { Text, View, TextInput, TouchableOpacity, Alert } from 'react-native';
 import { useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
+import { onAuthStateChanged, signOut, User } from 'firebase/auth';
+import { auth } from '../firebaseConfig';
 
 export default function dashboardScreen() {
     const router = useRouter();
+    const [user, setUser] = useState<User | null>(null);
+    
+    useEffect(() => {
+      const unsubscribe = onAuthStateChanged(auth, (currentUser) => {
+        if (currentUser) {
+          setUser(currentUser);
+        } else {
+          router.replace('/');
+        }
+      });
+
+      return () => unsubscribe();
+    }, []);
+
+    const handleLogout = async () => {
+      try {
+        await signOut(auth);
+        router.replace('/');
+      } catch (error: any) {
+        Alert.alert('Logout Gagal', error.message);
+      }
+    };
 
   return (
     <>
@@ -19,6 +44,12 @@ export default function dashboardScreen() {
             Latte Calculator
           </Text>
         </View>
+        <TouchableOpacity
+          onPress={handleLogout}
+          className='flex-row items-center gap-1 px-3 py-1.5 rounded-lg bg-red-50 border border-red-200'>
+          <MaterialIcons name='logout' size={18} color='#DC2626' />
+          <Text className='text-xs font-semibold text-red-600'>Keluar</Text>
+        </TouchableOpacity>
       </View>
 
     </View>

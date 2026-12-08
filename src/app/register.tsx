@@ -2,9 +2,10 @@ import React, { useState } from 'react';
 import { Text, View, TextInput, TouchableOpacity, Alert, Image } from 'react-native';
 import { useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { createUserWithEmailAndPassword } from 'firebase/auth';
+import { auth } from '../firebaseConfig';
 
 export default function RegisterScreen() {
-  const [nama, setNama] = useState('');
   const [identifier, setIdentifier] = useState('');
   const [password, setPassword] = useState('');
   const [confirmpassword, setConfirmPassword] = useState('');
@@ -13,17 +14,21 @@ export default function RegisterScreen() {
 
   const router = useRouter();
 
-  const handleLogin = () => {
-    if (!identifier.trim() || !password.trim() || !nama.trim()) {
+  const handleRegister = () => {
+    if (!identifier.trim() || !password.trim()) {
       Alert.alert(
-        'Email dan username & passwordnya diisi!!'
+        'Email & passwordnya diisi!!'
       )
       return;
     }
-    else{
-      router.push('/dashboard')
-      return;
-    }
+    createUserWithEmailAndPassword(auth, identifier.trim(), password)
+      .then((userCredential) => {
+        Alert.alert('Akun berhasul dibuat');
+        router.replace('/dashboard')
+      })
+      .catch((error) => {
+        Alert.alert('Registrasi Gagal', error.message)
+     });
   };
 
   return (
@@ -40,22 +45,6 @@ export default function RegisterScreen() {
       </View>
 
           <View className='flex flex-col gap-y-space-md'>
-
-            <View className='flex flex-col gap-y-space-xs'>
-
-              <Text className='font-label-md text-label-md text-on-surface-variant tracking-wider'>
-                Username
-              </Text>
-
-              <TextInput
-              className='w-full h-11 px-space-md rounded-lg bg-white border border-[#EFE4DC] text-on-surface font-body-md text-body-md placeholder:text-outline transition-colors focus:border-primary focus:bg-white focus:outline-none'
-              placeholder='Username'
-              value={nama}
-              onChangeText={setNama}
-              autoCapitalize='none'>
-              </TextInput>
-
-            </View>
 
             <View className='flex flex-col gap-y-space-xs'>
 
@@ -133,7 +122,7 @@ export default function RegisterScreen() {
 
             <TouchableOpacity 
             className='mt-space-sm w-full h-11 rounded-lg bg-primary flex flex-row items-center justify-center'
-            onPress={handleLogin}>
+            onPress={handleRegister}>
               <Text className='text-on-primary font-headline-md text-headline-md'>
                 Daftar</Text>
             </TouchableOpacity>

@@ -1,14 +1,28 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Text, View, TextInput, TouchableOpacity, Alert } from 'react-native';
 import { useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { signInWithEmailAndPassword, onAuthStateChanged  } from 'firebase/auth';
+import { auth } from '../firebaseConfig';
 
 export default function LoginScreen() {
+  useEffect(() => {
+    const unsubscribe = onAuthStateChanged(auth, (user) => {
+      console.log("Cek Session Auth:", user ? user.email : "Tidak ada session");
+      if (user) {
+        router.replace('/dashboard');
+      }
+    });
+
+    return () => unsubscribe();
+  }, []);
+
   const [identifier, setIdentifier] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
 
   const router = useRouter();
+
 
   const handleLogin = () => {
     if (!identifier.trim() || !password.trim()) {
@@ -17,10 +31,14 @@ export default function LoginScreen() {
       )
       return;
     }
-    else{
-      router.push('/dashboard')
-      return;
-    }
+    signInWithEmailAndPassword(auth, identifier.trim(), password)
+      .then((userCredential) => {
+        const user = userCredential.user;
+        router.replace('/dashboard');
+      })
+      .catch((error) => {
+        Alert.alert('Login Gagal', error.message);
+      });
     
   };
 
@@ -42,12 +60,12 @@ export default function LoginScreen() {
             <View className='flex flex-col gap-y-space-xs'>
 
               <Text className='font-label-md text-label-md text-on-surface-variant tracking-wider'>
-                Email atau username
+                Email
               </Text>
 
               <TextInput
               className='w-full h-11 px-space-md rounded-lg bg-white border border-[#EFE4DC] text-on-surface font-body-md text-body-md placeholder:text-outline transition-colors focus:border-primary focus:bg-white focus:outline-none'
-              placeholder='namaEmailKamu@mail.com atau username'
+              placeholder='namaEmailKamu@mail.com'
               value={identifier}
               onChangeText={setIdentifier}
               autoCapitalize='none'>
